@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BookSwap – Buy, Sell & Exchange Used Books</title>
+<style>
+:root {
+  --primary:#2c6e49; --primary-light:#4c9a6f; --primary-dark:#1a4731;
+  --accent:#f4a261;  --accent-dark:#e07d3c;
+  --bg:#f8f5f0;      --card:#ffffff;
+  --text:#2d2d2d;    --muted:#7a7a7a;
+  --border:#e0d9cf;  --danger:#e63946; --success:#52b788;
+  --r:14px; --sh:0 4px 24px rgba(0,0,0,.10); --sh-lg:0 8px 40px rgba(0,0,0,.18);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden}
+
+.screen{
+  position:fixed;inset:0;background:var(--bg);
+  display:flex;flex-direction:column;
+  transform:translateX(100%);opacity:0;
+  transition:transform .32s cubic-bezier(.4,0,.2,1),opacity .32s;
+  z-index:10;pointer-events:none;overflow:hidden;
+}
+.screen.active{transform:translateX(0);opacity:1;pointer-events:all;z-index:20}
+.screen.home{transform:translateX(0);opacity:1;pointer-events:all;z-index:10}
+
+.topbar{
+  background:var(--primary-dark);color:#fff;
+  display:flex;align-items:center;gap:14px;
+  padding:0 20px;height:62px;flex-shrink:0;
+  box-shadow:0 2px 12px rgba(0,0,0,.22);
+}
+.back-btn{
+  background:rgba(255,255,255,.12);border:none;cursor:pointer;
+  color:#fff;width:38px;height:38px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.3rem;transition:background .18s;flex-shrink:0;
+}
+.back-btn:hover{background:rgba(255,255,255,.25)}
+.topbar-title{font-size:1.1rem;font-weight:800;flex:1}
+.topbar-action{
+  background:rgba(255,255,255,.12);border:none;cursor:pointer;color:#fff;
+  padding:8px 14px;border-radius:20px;font-size:.85rem;font-weight:600;
+  transition:background .18s;
+}
+.topbar-action:hover{background:rgba(255,255,255,.25)}
+
+.screen-body{flex:1;overflow-y:auto;padding:0}
+
+.navbar{
+  background:var(--primary-dark);color:#fff;
+  display:flex;align-items:center;padding:0 18px;
+  height:62px;gap:12px;flex-shrink:0;
+  box-shadow:0 2px 12px rgba(0,0,0,.22);
+}
+.logo{
+  font-size:1.35rem;font-weight:800;color:var(--accent);
+  white-space:nowrap;cursor:pointer;user-select:none;
+  display:flex;align-items:center;gap:6px;
+}
+.logo span{color:#fff;font-weight:400}
+
+.search-trigger{
+  flex:1;display:flex;align-items:center;gap:10px;
+  background:rgba(255,255,255,.13);border:1.5px solid rgba(255,255,255,.22);
+  border-radius:30px;padding:0 16px;height:40px;cursor:pointer;
+  transition:background .2s;
+}
+.search-trigger:hover{background:rgba(255,255,255,.2)}
+.search-trigger span{color:rgba(255,255,255,.6);font-size:.93rem}
+
+.nav-icon-btn{
+  background:none;border:none;cursor:pointer;color:#fff;
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:6px 10px;border-radius:10px;font-size:.7rem;
+  transition:background .18s;white-space:nowrap;
+}
+.nav-icon-btn:hover{background:rgba(255,255,255,.12)}
+
+.hero{
+  background:linear-gradient(135deg,var(--primary),var(--primary-dark));
+  color:#fff;text-align:center;padding:40px 20px 34px;flex-shrink:0;
+}
+.hero h1{font-size:1.9rem;font-weight:800;margin-bottom:10px}
+.hero p{font-size:.97rem;opacity:.85;max-width:480px;margin:0 auto 22px}
+.hero-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+
+.btn{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:10px 22px;border-radius:30px;font-size:.92rem;
+  font-weight:600;cursor:pointer;border:2px solid transparent;
+  transition:all .2s;text-decoration:none;
+}
+.btn-accent{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-accent:hover{background:var(--accent-dark);border-color:var(--accent-dark)}
+.btn-outline-w{background:transparent;color:#fff;border-color:rgba(255,255,255,.7)}
+.btn-outline-w:hover{background:rgba(255,255,255,.12)}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover{background:var(--primary-dark)}
+.btn-danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+.btn-success{background:var(--success);color:#fff;border-color:var(--success)}
+.btn-outline-g{background:#fff;color:var(--primary);border-color:var(--primary)}
+.btn-outline-g:hover{background:#e8f5e9}
+.btn-sm{padding:8px 18px;font-size:.83rem}
+.btn-full{width:100%;justify-content:center}
+
+.filter-bar{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:18px 20px 6px;flex-shrink:0;
+}
+.filter-bar strong{font-size:.95rem;margin-right:4px;color:var(--text)}
+.chip{
+  padding:6px 16px;border-radius:20px;border:1.5px solid var(--border);
+  background:#fff;cursor:pointer;font-size:.85rem;font-weight:600;
+  transition:all .18s;color:var(--muted);
+}
+.chip.active,.chip:hover{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+.books-wrap{padding:10px 20px 60px}
+.books-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+  gap:18px;margin-top:12px;
+}
+.book-card{
+  background:var(--card);border-radius:var(--r);overflow:hidden;
+  box-shadow:var(--sh);border:1px solid var(--border);
+  transition:transform .2s,box-shadow .2s;cursor:pointer;
+  display:flex;flex-direction:column;
+}
+.book-card:hover{transform:translateY(-5px);box-shadow:var(--sh-lg)}
+.book-cover{
+  width:100%;height:170px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:3.8rem;position:relative;
+}
+.badge{
+  position:absolute;top:9px;right:9px;padding:3px 9px;
+  border-radius:12px;font-size:.72rem;font-weight:700;letter-spacing:.4px;
+}
+.badge-free{background:var(--success);color:#fff}
+.badge-paid{background:var(--accent);color:#fff}
+.badge-swap{background:#7b5ea7;color:#fff}
+.book-info{padding:12px 14px 14px;flex:1;display:flex;flex-direction:column;gap:4px}
+.book-title{font-size:.95rem;font-weight:700;line-height:1.3}
+.book-author{font-size:.8rem;color:var(--muted)}
+.book-cond{font-size:.77rem;color:var(--primary);font-weight:600}
+.book-price{font-size:1rem;font-weight:800;color:var(--primary-dark);margin-top:auto;padding-top:6px}
+.book-price.free-col{color:var(--success)}
+.book-price.swap-col{color:#7b5ea7}
+
+.form-body{padding:26px 22px;display:flex;flex-direction:column;gap:18px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:.87rem;font-weight:700;color:var(--text)}
+.field input,.field select,.field textarea{
+  border:1.5px solid var(--border);border-radius:10px;
+  padding:11px 14px;font-size:.94rem;outline:none;
+  transition:border-color .18s;font-family:inherit;background:#fdfbf8;
+}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--primary)}
+.field textarea{resize:vertical;min-height:90px}
+.toggle-row{display:flex;gap:8px}
+.tog{
+  flex:1;padding:9px 6px;border:1.5px solid var(--border);border-radius:10px;
+  background:#fdfbf8;cursor:pointer;font-size:.85rem;font-weight:600;
+  text-align:center;transition:all .18s;color:var(--muted);
+}
+.tog.on{border-color:var(--primary);background:#e8f5e9;color:var(--primary)}
+.note{font-size:.8rem;color:var(--muted);text-align:center}
+.note a{color:var(--primary);cursor:pointer;text-decoration:underline}
+.msg-box{border-radius:10px;padding:12px 15px;font-size:.88rem;display:none}
+.msg-ok{background:#e8f5e9;border:1px solid var(--success);color:#2d6a4f}
+.msg-err{background:#fdecea;border:1px solid #f5a3a3;color:var(--danger)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.span2{grid-column:1/-1}
+.divider{text-align:center;color:var(--muted);font-size:.82rem;position:relative;margin:4px 0;}
+.divider::before,.divider::after{content:'';position:absolute;top:50%;width:40%;height:1px;background:var(--border);}
+.divider::before{left:0}.divider::after{right:0}
+
+.auth-tabs{display:flex;border-bottom:2px solid var(--border);flex-shrink:0}
+.auth-tab{flex:1;padding:14px;text-align:center;cursor:pointer;font-weight:700;font-size:.95rem;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .18s;}
+.auth-tab.on{color:var(--primary);border-bottom-color:var(--primary)}
+.auth-panel{display:none}
+.auth-panel.on{display:flex;flex-direction:column}
+
+.profile-card{background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;padding:36px 22px 28px;text-align:center;flex-shrink:0;}
+.p-avatar{width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.2);border:3px solid rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;font-size:2.4rem;font-weight:800;margin:0 auto 14px;cursor:pointer;position:relative;}
+.p-avatar-edit{position:absolute;bottom:0;right:0;background:var(--accent);border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:.72rem;border:2px solid #fff;}
+.p-name{font-size:1.35rem;font-weight:800;margin-bottom:4px}
+.p-email{font-size:.88rem;opacity:.78}
+.stats-row{display:flex;border:1px solid var(--border);border-radius:12px;overflow:hidden;margin:20px 22px 0}
+.stat{flex:1;text-align:center;padding:14px 8px;border-right:1px solid var(--border);background:var(--card)}
+.stat:last-child{border-right:none}
+.stat .num{font-size:1.35rem;font-weight:800;color:var(--primary)}
+.stat .lbl{font-size:.75rem;color:var(--muted);margin-top:2px}
+.section-block{margin:20px 22px 0;background:var(--card);border-radius:12px;border:1px solid var(--border);overflow:hidden}
+.section-hd{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border)}
+.section-hd h3{font-size:.95rem;font-weight:800;color:var(--primary)}
+.section-content{padding:14px 16px;font-size:.9rem;color:var(--muted);line-height:1.6;font-style:italic}
+.menu-item{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s;font-weight:600;font-size:.93rem;}
+.menu-item:hover{background:#f8f5f0}
+.menu-item:last-child{border-bottom:none}
+.menu-icon{font-size:1.2rem;width:28px;text-align:center}
+.menu-arrow{margin-left:auto;color:var(--muted);font-size:1rem}
+
+.detail-cover{width:100%;height:240px;display:flex;align-items:center;justify-content:center;font-size:7rem;flex-shrink:0;}
+.detail-body{padding:22px}
+.detail-title{font-size:1.5rem;font-weight:800;margin-bottom:6px}
+.detail-author{font-size:1rem;color:var(--muted);margin-bottom:14px}
+.chips-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.meta-chip{padding:5px 13px;border-radius:12px;font-size:.8rem;font-weight:600;background:#f0ebe3}
+.meta-chip.g{background:#e8f5e9;color:var(--primary)}
+.meta-chip.o{background:#fff3e0;color:var(--accent-dark)}
+.meta-chip.p{background:#f3e5f5;color:#7b5ea7}
+.detail-desc{font-size:.92rem;line-height:1.65;color:var(--muted);margin-bottom:20px}
+.seller-card{display:flex;align-items:center;gap:14px;border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:20px;cursor:pointer;transition:background .18s;}
+.seller-card:hover{background:#f8f5f0}
+.s-avatar{width:46px;height:46px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:1.1rem;flex-shrink:0;}
+.s-name{font-weight:700;font-size:.97rem}
+.s-rating{font-size:.82rem;color:var(--muted);margin-top:2px}
+.action-row{display:flex;gap:12px}
+
+.search-input-wrap{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid var(--border);border-radius:12px;margin:16px 20px;padding:0 16px;box-shadow:var(--sh);}
+.search-input-wrap input{flex:1;border:none;outline:none;font-size:1rem;padding:13px 0;background:none;font-family:inherit;}
+.search-input-wrap button{background:var(--primary);color:#fff;border:none;cursor:pointer;padding:8px 16px;border-radius:8px;font-size:.88rem;font-weight:600;}
+.search-cats{display:flex;gap:8px;flex-wrap:wrap;padding:0 20px 12px}
+.search-hint{padding:60px 20px;text-align:center;color:var(--muted);font-size:1rem;}
+.search-hint .big{font-size:3.5rem;margin-bottom:14px}
+
+.contact-hero{background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;padding:32px 22px;flex-shrink:0;}
+.contact-hero h2{font-size:1.4rem;font-weight:800;margin-bottom:8px}
+.contact-hero p{opacity:.8;font-size:.92rem}
+.contact-info-row{display:flex;align-items:center;gap:12px;margin-top:14px}
+.c-icon{width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:1.15rem;flex-shrink:0;}
+.c-text{font-size:.9rem;opacity:.9}
+
+.cat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cat-btn{padding:10px 6px;border-radius:10px;border:1.5px solid var(--border);background:#fdfbf8;cursor:pointer;font-size:.8rem;text-align:center;transition:all .18s;color:var(--muted);font-family:inherit;}
+.cat-btn.on{border-color:var(--primary);background:#e8f5e9;color:var(--primary);font-weight:700}
+
+.toast{position:fixed;bottom:26px;right:22px;z-index:999;background:#2d2d2d;color:#fff;border-radius:12px;padding:13px 20px;font-size:.9rem;box-shadow:var(--sh-lg);display:none;max-width:320px;line-height:1.4;}
+.toast.show{display:block;animation:tIn .3s ease}
+.toast.ok{background:var(--success)}
+.toast.err{background:var(--danger)}
+@keyframes tIn{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+.empty{text-align:center;padding:50px 20px;color:var(--muted)}
+.empty .ico{font-size:3.5rem;margin-bottom:12px}
+@media(max-width:560px){
+  .hero h1{font-size:1.45rem}
+  .two-col{grid-template-columns:1fr}
+  .span2{grid-column:auto}
+  .books-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div class="screen home" id="s-home">
+  <nav class="navbar">
+    <div class="logo" onclick="goHome()">📚 <span>Book</span>Swap</div>
+    <div class="search-trigger" onclick="goTo('s-search')">
+      <svg width="16" height="16" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <span>Search books, authors…</span>
+    </div>
+    <button class="nav-icon-btn" onclick="goTo('s-contact')">
+      <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Contact
+    </button>
+    <button class="nav-icon-btn" onclick="openMe()" id="meBtn">
+      <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span id="meBtnLabel">Me</span>
+    </button>
+  </nav>
+  <div class="hero">
+    <h1>🔄 Give Books a Second Life</h1>
+    <p>Buy, sell, or exchange used books with readers in your community — free or paid, your choice.</p>
+    <div class="hero-btns">
+      <button class="btn btn-accent" onclick="openAddBook()">📖 List a Book</button>
+      <button class="btn btn-outline-w" onclick="goTo('s-auth')">🔐 Join Free</button>
+    </div>
+  </div>
+  <div class="filter-bar">
+    <strong>Browse:</strong>
+    <button class="chip active" onclick="filterBooks('all',this)">All Books</button>
+    <button class="chip" onclick="filterBooks('free',this)">🎁 Free</button>
+    <button class="chip" onclick="filterBooks('paid',this)">💰 For Sale</button>
+    <button class="chip" onclick="filterBooks('exchange',this)">🔄 Exchange</button>
+  </div>
+  <div class="screen-body"><div class="books-wrap"><div class="books-grid" id="booksGrid"></div></div></div>
+</div>
+
+<!-- SEARCH -->
+<div class="screen" id="s-search">
+  <div class="topbar">
+    <button class="back-btn" onclick="goBack()">←</button>
+    <span class="topbar-title">Search Books</span>
+  </div>
+  <div class="search-input-wrap">
+    <svg width="17" height="17" fill="none" stroke="#aaa" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input id="searchQ" type="text" placeholder="Title, author, category…" oninput="liveSearch()"/>
+    <button onclick="liveSearch()">Search</button>
+  </div>
+  <div class="search-cats" id="searchCats">
+    <button class="chip active" onclick="filterSearch('',this)">All</button>
+    <button class="chip" onclick="filterSearch('Fiction',this)">Fiction</button>
+    <button class="chip" onclick="filterSearch('Non-Fiction',this)">Non-Fiction</button>
+    <button class="chip" onclick="filterSearch('Science',this)">Science</button>
+    <button class="chip" onclick="filterSearch('Self-Help',this)">Self-Help</button>
+    <button class="chip" onclick="filterSearch('History',this)">History</button>
+    <button class="chip" onclick="filterSearch('Children',this)">Children</button>
+  </div>
+  <div class="screen-body"><div class="books-wrap" id="searchResults"><div class="search-hint"><div class="big">🔍</div><p>Type a book title, author, or category.</p></div></div></div>
+</div>
+
+<!-- AUTH -->
+<div class="screen" id="s-auth">
+  <div class="topbar">
+    <button class="back-btn" onclick="goBack()">←</button>
+    <span class="topbar-title">Welcome to BookSwap</span>
+  </div>
+  <div class="auth-tabs">
+    <div class="auth-tab on" id="tab-login" onclick="authTab('login')">Sign In</div>
+    <div class="auth-tab" id="tab-register" onclick="authTab('register')">Create Account</div>
+  </div>
+  <div class="screen-body">
+    <div class="auth-panel on" id="panel-login">
+      <div class="form-body">
+        <div class="field"><label>Login with</label>
+          <div class="toggle-row">
+            <button class="tog on" id="lm-email" onclick="loginMethod('email')">📧 Email</button>
+            <button class="tog" id="lm-phone" onclick="loginMethod('phone')">📱 Phone</button>
+          </div>
+        </div>
+        <div class="field"><label id="l-id-lbl">Email Address</label><input type="email" id="l-id" placeholder="you@example.com"/></div>
+        <div class="field"><label>Password</label><input type="password" id="l-pw" placeholder="Your password"/></div>
+        <div class="msg-box msg-err" id="l-err"></div>
+        <button class="btn btn-primary btn-full" onclick="handleLogin()">Sign In →</button>
+        <div class="divider">or</div>
+        <div class="note">No account? <a onclick="authTab('register')">Create one free →</a></div>
+      </div>
+    </div>
+    <div class="auth-panel" id="panel-register">
+      <div class="form-body">
+        <div class="field"><label>Register with</label>
+          <div class="toggle-row">
+            <button class="tog on" id="rm-email" onclick="regMethod('email')">📧 Email</button>
+            <button class="tog" id="rm-phone" onclick="regMethod('phone')">📱 Phone</button>
+          </div>
+        </div>
+        <div class="field"><label>Full Name</label><input type="text" id="r-name" placeholder="Your full name"/></div>
+        <div class="field"><label id="r-id-lbl">Email Address</label><input type="email" id="r-id" placeholder="you@example.com"/></div>
+        <div class="field"><label>Password</label><input type="password" id="r-pw" placeholder="Min. 6 characters"/></div>
+        <div class="field"><label>About Me <span style="color:var(--muted);font-weight:400">(optional)</span></label><textarea id="r-bio" placeholder="Tell the community about your reading interests…"></textarea></div>
+        <div class="msg-box msg-err" id="r-err"></div>
+        <div class="msg-box msg-ok" id="r-ok"></div>
+        <button class="btn btn-accent btn-full" onclick="handleRegister()">Create Free Account 🎉</button>
+        <div class="note">By signing up you agree to our <a>Terms</a> & <a>Privacy Policy</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE -->
+<div class="screen" id="s-profile">
+  <div class="topbar">
+    <button class="back-btn" onclick="goBack()">←</button>
+    <span class="topbar-title">My Profile</span>
+    <button class="topbar-action" onclick="goTo('s-edit-bio')">Edit Bio</button>
+  </div>
+  <div class="screen-body">
+    <div class="profile-card">
+      <div class="p-avatar" id="p-avatar">👤<span class="p-avatar-edit">✏️</span></div>
+      <div class="p-name" id="p-name">—</div>
+      <div class="p-email" id="p-email">—</div>
+    </div>
+    <div class="stats-row">
+      <div class="stat"><div class="num" id="p-listed">0</div><div class="lbl">Listed</div></div>
+      <div class="stat"><div class="num" id="p-exchanged">3</div><div class="lbl">Exchanged</div></div>
+      <div class="stat"><div class="num" id="p-rating">—</div><div class="lbl">Rating</div></div>
+    </div>
+    <div class="section-block" style="margin-top:20px">
+      <div class="section-hd"><h3>About Me</h3><button class="btn btn-outline-g btn-sm" onclick="goTo('s-edit-bio')">✏️ Edit</button></div>
+      <div class="section-content" id="p-bio">No bio yet.</div>
+    </div>
+    <div class="section-block" style="margin-top:14px">
+      <div class="menu-item" onclick="openAddBook()"><span class="menu-icon">📖</span>List a Book<span class="menu-arrow">›</span></div>
+      <div class="menu-item" onclick="showMyBooks()"><span class="menu-icon">📚</span>My Listings<span class="menu-arrow">›</span></div>
+      <div class="menu-item" onclick="goTo('s-contact')"><span class="menu-icon">💬</span>Contact Support<span class="menu-arrow">›</span></div>
+      <div class="menu-item" onclick="handleLogout()" style="color:var(--danger)"><span class="menu-icon">🚪</span>Sign Out<span class="menu-arrow">›</span></div>
+    </div>
+    <div style="height:30px"></div>
+  </div>
+</div>
+
+<!-- EDIT BIO -->
+<div class="screen" id="s-edit-bio">
+  <div class="topbar"><button class="back-btn" onclick="goBack()">←</button><span class="topbar-title">Edit About Me</span></div>
+  <div class="screen-body">
+    <div class="form-body">
+      <div class="field"><label>About Me</label><textarea id="bio-input" style="min-height:160px" placeholder="Tell others about your reading interests…"></textarea></div>
+      <button class="btn btn-primary btn-full" onclick="saveBio()">Save Changes ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- BOOK DETAIL -->
+<div class="screen" id="s-detail">
+  <div class="topbar">
+    <button class="back-btn" onclick="goBack()">←</button>
+    <span class="topbar-title" id="detail-topbar-title">Book Detail</span>
+    <button class="topbar-action" onclick="toast('Link copied! 🔗','ok')">Share 🔗</button>
+  </div>
+  <div class="screen-body"><div id="detail-content"></div></div>
+</div>
+
+<!-- ADD BOOK -->
+<div class="screen" id="s-add-book">
+  <div class="topbar"><button class="back-btn" onclick="goBack()">←</button><span class="topbar-title">📖 List Your Book</span></div>
+  <div class="screen-body">
+    <div class="form-body">
+      <div class="two-col">
+        <div class="field span2"><label>Book Title *</label><input type="text" id="ab-title" placeholder="Enter the book title"/></div>
+        <div class="field"><label>Author *</label><input type="text" id="ab-author" placeholder="Author name"/></div>
+        <div class="field"><label>Condition *</label>
+          <select id="ab-cond"><option value="">Select…</option><option>Like New</option><option>Very Good</option><option>Good</option><option>Acceptable</option></select>
+        </div>
+      </div>
+      <div class="field"><label>Category</label>
+        <div class="cat-grid" id="ab-cats">
+          <button class="cat-btn on" onclick="selCat(this,'Fiction')">📖 Fiction</button>
+          <button class="cat-btn" onclick="selCat(this,'Non-Fiction')">📰 Non-Fiction</button>
+          <button class="cat-btn" onclick="selCat(this,'Science')">🔬 Science</button>
+          <button class="cat-btn" onclick="selCat(this,'History')">🏛️ History</button>
+          <button class="cat-btn" onclick="selCat(this,'Self-Help')">🌱 Self-Help</button>
+          <button class="cat-btn" onclick="selCat(this,'Children')">🧸 Children</button>
+        </div>
+      </div>
+      <div class="field"><label>Listing Type *</label>
+        <div class="toggle-row">
+          <button class="tog on" id="lt-free" onclick="selType('free')">🎁 Free</button>
+          <button class="tog" id="lt-paid" onclick="selType('paid')">💰 For Sale</button>
+          <button class="tog" id="lt-exchange" onclick="selType('exchange')">🔄 Exchange</button>
+        </div>
+      </div>
+      <div class="field" id="price-field" style="display:none"><label>Price ($)</label><input type="number" id="ab-price" placeholder="0.00" min="0" step="0.01"/></div>
+      <div class="field"><label>Description</label><textarea id="ab-desc" placeholder="Describe the book…"></textarea></div>
+      <div class="msg-box msg-ok" id="ab-ok"></div>
+      <button class="btn btn-accent btn-full" onclick="submitBook()">🚀 Publish Listing</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONTACT -->
+<div class="screen" id="s-contact">
+  <div class="topbar"><button class="back-btn" onclick="goBack()">←</button><span class="topbar-title">Contact Us</span></div>
+  <div class="screen-body">
+    <div class="contact-hero">
+      <h2>💬 Get in Touch</h2>
+      <p>We're here to help — expect a reply within 24 hours.</p>
+      <div class="contact-info-row"><div class="c-icon">📧</div><div class="c-text">support@bookswap.com</div></div>
+      <div class="contact-info-row"><div class="c-icon">📞</div><div class="c-text">+1 (800) 555-BOOK</div></div>
+      <div class="contact-info-row"><div class="c-icon">🕐</div><div class="c-text">Mon–Fri, 9 AM – 6 PM EST</div></div>
+    </div>
+    <div class="form-body">
+      <div class="field"><label>Your Name</label><input type="text" id="ct-name" placeholder="Your name"/></div>
+      <div class="field"><label>Email</label><input type="email" id="ct-email" placeholder="your@email.com"/></div>
+      <div class="field"><label>Subject</label>
+        <select id="ct-subject"><option>General Inquiry</option><option>Report a Listing</option><option>Account Issue</option><option>Payment Problem</option><option>Feature Request</option><option>Other</option></select>
+      </div>
+      <div class="field"><label>Message</label><textarea id="ct-msg" style="min-height:130px" placeholder="How can we help you?"></textarea></div>
+      <div class="msg-box msg-ok" id="ct-ok"></div>
+      <button class="btn btn-primary btn-full" onclick="sendContact()">Send Message 📨</button>
+    </div>
+  </div>
+</div>
+
+<!-- MY LISTINGS -->
+<div class="screen" id="s-my-books">
+  <div class="topbar">
+    <button class="back-btn" onclick="goBack()">←</button>
+    <span class="topbar-title">My Listings</span>
+    <button class="topbar-action" onclick="goTo('s-add-book')">+ Add</button>
+  </div>
+  <div class="screen-body"><div class="books-wrap"><div class="books-grid" id="myBooksGrid"></div></div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const BOOKS=[
+  {id:1,title:"The Alchemist",author:"Paulo Coelho",emoji:"⭐",type:"free",price:0,cond:"Like New",cat:"Fiction",desc:"A philosophical novel by Paulo Coelho. Follows Santiago on his life-changing journey of self-discovery and personal legend.",seller:"Sarah M.",si:"S",rating:"4.9 ★",listed:"2 days ago"},
+  {id:2,title:"Atomic Habits",author:"James Clear",emoji:"⚡",type:"paid",price:8.50,cond:"Very Good",cat:"Self-Help",desc:"An easy & proven way to build good habits & break bad ones. Minor highlighter marks on pages 12–15.",seller:"Tom K.",si:"T",rating:"5.0 ★",listed:"5 days ago"},
+  {id:3,title:"1984",author:"George Orwell",emoji:"🌑",type:"exchange",price:0,cond:"Good",cat:"Fiction",desc:"Dystopian social science fiction novel. Looking to exchange for another classic of similar genre.",seller:"Leila R.",si:"L",rating:"4.8 ★",listed:"1 week ago"},
+  {id:4,title:"Sapiens",author:"Yuval Noah Harari",emoji:"🦁",type:"paid",price:12,cond:"Like New",cat:"History",desc:"A brief history of humankind. Read once — no marks, cover pristine.",seller:"David B.",si:"D",rating:"4.7 ★",listed:"3 days ago"},
+  {id:5,title:"The Little Prince",author:"Antoine de Saint-Exupéry",emoji:"🌹",type:"free",price:0,cond:"Good",cat:"Children",desc:"Beloved classic — some charming pencil drawings inside by a child. Free to a good home!",seller:"Emma J.",si:"E",rating:"5.0 ★",listed:"Today"},
+  {id:6,title:"Rich Dad Poor Dad",author:"Robert Kiyosaki",emoji:"💵",type:"paid",price:6,cond:"Acceptable",cat:"Self-Help",desc:"What the rich teach their kids about money. Light wear on cover, all pages intact.",seller:"Mark H.",si:"M",rating:"4.6 ★",listed:"4 days ago"},
+  {id:7,title:"To Kill a Mockingbird",author:"Harper Lee",emoji:"🐦",type:"exchange",price:0,cond:"Very Good",cat:"Fiction",desc:"Classic novel of racial injustice. Happy to swap for any award-winning fiction title.",seller:"Anna P.",si:"A",rating:"4.9 ★",listed:"6 days ago"},
+  {id:8,title:"A Brief History of Time",author:"Stephen Hawking",emoji:"🪐",type:"paid",price:9.99,cond:"Like New",cat:"Science",desc:"The universe, black holes, and the nature of time explained. Pristine condition.",seller:"Chris W.",si:"C",rating:"4.8 ★",listed:"2 days ago"},
+];
+
+let userBooks=[],currentUser=null,currentFilter='all',searchCatFilter='',selectedCat='Fiction',selectedType='free',currentBookId=null,screenStack=['s-home'];
+
+function goTo(id){
+  const curr=screenStack[screenStack.length-1];
+  if(curr===id)return;
+  document.getElementById(curr).classList.remove('active');
+  document.getElementById(id).classList.add('active');
+  screenStack.push(id);
+  if(id==='s-search')setTimeout(()=>document.getElementById('searchQ').focus(),200);
+  if(id==='s-profile')refreshProfile();
+  if(id==='s-edit-bio'&&currentUser)document.getElementById('bio-input').value=currentUser.bio||'';
+}
+function goBack(){
+  if(screenStack.length<=1)return;
+  const curr=screenStack.pop();
+  document.getElementById(curr).classList.remove('active');
+  const prev=screenStack[screenStack.length-1];
+  document.getElementById(prev).classList.add('active');
+  if(prev==='s-home')renderBooks(allBooks().filter(b=>currentFilter==='all'||b.type===currentFilter));
+}
+function goHome(){
+  while(screenStack.length>1){const id=screenStack.pop();document.getElementById(id).classList.remove('active');}
+  document.getElementById('s-home').classList.add('active');
+}
+function allBooks(){return[...BOOKS,...userBooks];}
+
+function covBg(cat){
+  const m={Fiction:"linear-gradient(135deg,#e8f5e9,#c8e6c9)","Self-Help":"linear-gradient(135deg,#fff8e1,#ffe082)",Science:"linear-gradient(135deg,#e3f2fd,#90caf9)",History:"linear-gradient(135deg,#fce4ec,#f48fb1)",Children:"linear-gradient(135deg,#f3e5f5,#ce93d8)","Non-Fiction":"linear-gradient(135deg,#e0f2f1,#80cbc4)"};
+  return m[cat]||"linear-gradient(135deg,#f5f5f5,#e0e0e0)";
+}
+
+function bookCardHTML(b){
+  const bdg=b.type==='free'?'badge-free':b.type==='paid'?'badge-paid':'badge-swap';
+  const lbl=b.type==='free'?'🎁 FREE':b.type==='exchange'?'🔄 SWAP':'💰 SALE';
+  const pc=b.type==='free'?'free-col':b.type==='exchange'?'swap-col':'';
+  const pv=b.type==='free'?'FREE':b.type==='exchange'?'Exchange':'$'+b.price.toFixed(2);
+  return`<div class="book-card" onclick="openDetail(${b.id})">
+    <div class="book-cover" style="background:${covBg(b.cat)}">${b.emoji}<span class="badge ${bdg}">${lbl}</span></div>
+    <div class="book-info">
+      <div class="book-title">${b.title}</div>
+      <div class="book-author">by ${b.author}</div>
+      <div class="book-cond">🔍 ${b.cond}</div>
+      <div class="book-price ${pc}">${pv}</div>
+    </div>
+  </div>`;
+}
+
+function renderBooks(books,container='booksGrid'){
+  const g=document.getElementById(container);
+  if(!books.length){g.innerHTML='<div class="empty"><div class="ico">📭</div><p>No books found.</p></div>';return;}
+  g.innerHTML=books.map(bookCardHTML).join('');
+}
+
+function filterBooks(type,el){
+  currentFilter=type;
+  document.querySelectorAll('.filter-bar .chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  renderBooks(type==='all'?allBooks():allBooks().filter(b=>b.type===type));
+}
+
+function liveSearch(){
+  const q=document.getElementById('searchQ').value.trim().toLowerCase();
+  const res=document.getElementById('searchResults');
+  if(!q&&!searchCatFilter){res.innerHTML='<div class="search-hint"><div class="big">🔍</div><p>Type a book title, author, or category.</p></div>';return;}
+  let books=allBooks();
+  if(searchCatFilter)books=books.filter(b=>b.cat===searchCatFilter);
+  if(q)books=books.filter(b=>b.title.toLowerCase().includes(q)||b.author.toLowerCase().includes(q)||b.cat.toLowerCase().includes(q));
+  if(!books.length){res.innerHTML='<div class="empty"><div class="ico">🔍</div><p>No results found.</p></div>';}
+  else{res.innerHTML='<div class="books-grid">'+books.map(bookCardHTML).join('')+'</div>';}
+}
+
+function filterSearch(cat,el){
+  searchCatFilter=cat;
+  document.querySelectorAll('#searchCats .chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  liveSearch();
+}
+
+function openDetail(id){
+  const b=allBooks().find(x=>x.id===id);if(!b)return;
+  currentBookId=id;
+  document.getElementById('detail-topbar-title').textContent=b.title;
+  const pc=b.type==='free'?'g':b.type==='exchange'?'p':'o';
+  const pv=b.type==='free'?'🎁 Free':b.type==='exchange'?'🔄 Exchange':'💰 $'+b.price.toFixed(2);
+  const actionLabel=b.type==='free'?'🎁 Request This Book':b.type==='exchange'?'🔄 Propose Exchange':'💰 Buy Now — $'+b.price.toFixed(2);
+  document.getElementById('detail-content').innerHTML=`
+    <div class="detail-cover" style="background:${covBg(b.cat)}">${b.emoji}</div>
+    <div class="detail-body">
+      <div class="detail-title">${b.title}</div>
+      <div class="detail-author">by <strong>${b.author}</strong></div>
+      <div class="chips-row">
+        <span class="meta-chip g">🔍 ${b.cond}</span>
+        <span class="meta-chip o">📂 ${b.cat}</span>
+        <span class="meta-chip ${pc}">${pv}</span>
+        <span class="meta-chip">📅 ${b.listed}</span>
+      </div>
+      <p class="detail-desc">${b.desc}</p>
+      <div class="seller-card" onclick="toast('Opening seller profile…','')">
+        <div class="s-avatar">${b.si}</div>
+        <div><div class="s-name">${b.seller}</div><div class="s-rating">${b.rating} · Active Seller · Member since 2023</div></div>
+        <span style="margin-left:auto;color:var(--muted)">›</span>
+      </div>
+      <div class="action-row">
+        <button class="btn btn-accent" style="flex:2" onclick="bookAction()">${actionLabel}</button>
+        <button class="btn btn-outline-g btn-sm" onclick="goTo('s-contact')">✉️ Message</button>
+      </div>
+    </div>`;
+  goTo('s-detail');
+}
+
+function bookAction(){
+  if(!currentUser){goTo('s-auth');toast('Please sign in to continue','');return;}
+  const b=allBooks().find(x=>x.id===currentBookId);
+  goBack();
+  toast(b.type==='free'?'Request sent! The owner will reach out 📧':b.type==='exchange'?'Exchange proposal sent! 🔄':'Purchase request sent! 💰','ok');
+}
+
+function openMe(){if(currentUser)goTo('s-profile');else goTo('s-auth');}
+
+function authTab(tab){
+  document.getElementById('panel-login').classList.toggle('on',tab==='login');
+  document.getElementById('panel-register').classList.toggle('on',tab==='register');
+  document.getElementById('tab-login').classList.toggle('on',tab==='login');
+  document.getElementById('tab-register').classList.toggle('on',tab==='register');
+}
+
+let lMeth='email',rMeth='email';
+function loginMethod(m){
+  lMeth=m;
+  document.getElementById('lm-email').classList.toggle('on',m==='email');
+  document.getElementById('lm-phone').classList.toggle('on',m==='phone');
+  const lbl=document.getElementById('l-id-lbl'),inp=document.getElementById('l-id');
+  if(m==='email'){lbl.textContent='Email Address';inp.type='email';inp.placeholder='you@example.com';}
+  else{lbl.textContent='Phone Number';inp.type='tel';inp.placeholder='+1 (555) 000-0000';}
+}
+function regMethod(m){
+  rMeth=m;
+  document.getElementById('rm-email').classList.toggle('on',m==='email');
+  document.getElementById('rm-phone').classList.toggle('on',m==='phone');
+  const lbl=document.getElementById('r-id-lbl'),inp=document.getElementById('r-id');
+  if(m==='email'){lbl.textContent='Email Address';inp.type='email';inp.placeholder='you@example.com';}
+  else{lbl.textContent='Phone Number';inp.type='tel';inp.placeholder='+1 (555) 000-0000';}
+}
+
+function handleLogin(){
+  const id=document.getElementById('l-id').value.trim(),pw=document.getElementById('l-pw').value;
+  const err=document.getElementById('l-err');
+  if(!id||!pw){err.textContent='Please fill in all fields.';err.style.display='block';return;}
+  const stored=JSON.parse(sessionStorage.getItem('bsUsers')||'[]');
+  const found=stored.find(u=>u.id===id&&u.pw===pw);
+  if(!found){err.textContent=stored.find(u=>u.id===id)?'Incorrect password.':'No account found. Please create one.';err.style.display='block';return;}
+  err.style.display='none';currentUser=found;updateMeBtn();goHome();toast('Welcome back, '+currentUser.name+'! 👋','ok');
+}
+
+function handleRegister(){
+  const name=document.getElementById('r-name').value.trim(),id=document.getElementById('r-id').value.trim(),pw=document.getElementById('r-pw').value,bio=document.getElementById('r-bio').value.trim();
+  const err=document.getElementById('r-err'),ok=document.getElementById('r-ok');
+  if(!name||!id||!pw){err.textContent='Please fill in all required fields.';err.style.display='block';ok.style.display='none';return;}
+  if(pw.length<6){err.textContent='Password must be at least 6 characters.';err.style.display='block';return;}
+  const stored=JSON.parse(sessionStorage.getItem('bsUsers')||'[]');
+  if(stored.find(u=>u.id===id)){err.textContent='This email/phone is already registered.';err.style.display='block';ok.style.display='none';return;}
+  const user={name,id,pw,bio};stored.push(user);sessionStorage.setItem('bsUsers',JSON.stringify(stored));
+  currentUser=user;err.style.display='none';ok.textContent='Account created! Welcome 🎉';ok.style.display='block';updateMeBtn();
+  setTimeout(()=>{ok.style.display='none';goHome();toast('Welcome, '+name+'! 🎉','ok');},1600);
+}
+
+function handleLogout(){currentUser=null;userBooks=[];updateMeBtn();goHome();toast('Signed out successfully.','');}
+function updateMeBtn(){document.getElementById('meBtnLabel').textContent=currentUser?currentUser.name.split(' ')[0]:'Me';}
+
+function refreshProfile(){
+  if(!currentUser)return;
+  document.getElementById('p-avatar').childNodes[0].textContent=currentUser.name[0].toUpperCase();
+  document.getElementById('p-name').textContent=currentUser.name;
+  document.getElementById('p-email').textContent=currentUser.id;
+  document.getElementById('p-bio').textContent=currentUser.bio||'No bio yet.';
+  document.getElementById('p-listed').textContent=userBooks.length;
+  document.getElementById('p-rating').textContent=userBooks.length?'4.8 ★':'—';
+}
+
+function saveBio(){
+  const bio=document.getElementById('bio-input').value.trim();currentUser.bio=bio;
+  const stored=JSON.parse(sessionStorage.getItem('bsUsers')||'[]');
+  const idx=stored.findIndex(u=>u.id===currentUser.id);
+  if(idx>-1){stored[idx].bio=bio;sessionStorage.setItem('bsUsers',JSON.stringify(stored));}
+  goBack();toast('Bio updated! ✓','ok');
+}
+
+function openAddBook(){if(!currentUser){goTo('s-auth');toast('Please sign in to list a book.','');return;}goTo('s-add-book');}
+
+function selCat(el,cat){selectedCat=cat;document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('on'));el.classList.add('on');}
+function selType(t){
+  selectedType=t;
+  ['free','paid','exchange'].forEach(x=>document.getElementById('lt-'+x).classList.toggle('on',x===t));
+  document.getElementById('price-field').style.display=t==='paid'?'flex':'none';
+}
+
+function submitBook(){
+  const title=document.getElementById('ab-title').value.trim(),author=document.getElementById('ab-author').value.trim(),cond=document.getElementById('ab-cond').value;
+  const price=selectedType==='paid'?parseFloat(document.getElementById('ab-price').value)||0:0;
+  const desc=document.getElementById('ab-desc').value.trim()||'No description provided.';
+  const ok=document.getElementById('ab-ok');
+  if(!title||!author||!cond){toast('Please fill in all required fields.','err');return;}
+  const emojis=['📗','📘','📙','📕','📚','🔖'];
+  const book={id:Date.now(),title,author,emoji:emojis[Math.floor(Math.random()*emojis.length)],type:selectedType,price,cond,cat:selectedCat,desc,seller:currentUser.name,si:currentUser.name[0].toUpperCase(),rating:'New',listed:'Just now'};
+  userBooks.push(book);ok.textContent='"'+title+'" listed! 🚀';ok.style.display='block';
+  document.getElementById('ab-title').value='';document.getElementById('ab-author').value='';document.getElementById('ab-cond').value='';document.getElementById('ab-desc').value='';
+  setTimeout(()=>{ok.style.display='none';goBack();toast('"'+title+'" is now live! 📚','ok');renderBooks(allBooks());},1500);
+}
+
+function showMyBooks(){
+  if(!currentUser)return;
+  const mine=userBooks.filter(b=>b.seller===currentUser.name);
+  if(!mine.length){toast("You haven't listed any books yet.",'');return;}
+  renderBooks(mine,'myBooksGrid');
+  document.querySelectorAll('#myBooksGrid .book-card').forEach((c,i)=>{c.onclick=()=>openDetail(mine[i].id);});
+  goTo('s-my-books');
+}
+
+function sendContact(){
+  const name=document.getElementById('ct-name').value.trim(),email=document.getElementById('ct-email').value.trim(),msg=document.getElementById('ct-msg').value.trim();
+  const ok=document.getElementById('ct-ok');
+  if(!name||!email||!msg){toast('Please fill in all fields.','err');return;}
+  ok.textContent="Message sent! We'll reply within 24 hours ✓";ok.style.display='block';
+  document.getElementById('ct-name').value='';document.getElementById('ct-email').value='';document.getElementById('ct-msg').value='';
+  setTimeout(()=>{ok.style.display='none';goBack();toast('Message sent! 📨','ok');},1800);
+}
+
+function toast(msg,type=''){
+  const t=document.getElementById('toast');t.textContent=msg;
+  t.className='toast show'+(type?' '+type:'');
+  clearTimeout(t._tid);t._tid=setTimeout(()=>t.classList.remove('show'),3200);
+}
+
+renderBooks(BOOKS);
+</script>
+</body>
+</html>
